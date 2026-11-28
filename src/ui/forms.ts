@@ -39,7 +39,8 @@ import {
   updatePayment,
 } from '../calc';
 import type { DomPlan, EntryType, ItemType } from '../calc/types';
-import { fmtDate, fmtMoney, fmtYearMonth, t } from '../i18n';
+import { fmtDate, fmtInput, fmtMoney, fmtYearMonth, t } from '../i18n';
+import { button } from './components';
 import { LIMITS, newId } from '../storage/sanitize';
 import type { Ctx } from './context';
 import { confirmDialog, openDialog, type DialogAction } from './dialog';
@@ -479,8 +480,12 @@ export function editDomRow(ctx: Ctx, at: { g: number; r: number } | null, group?
   // Cada cuánto se cobra: si no es «solo en la lista», sus cargos van solos a la tabla del mes.
   const every = selectField<number>({
     label: t('dom.field.every'),
-    value: plan?.every ?? (current ? 0 : 1),
-    options: [...EVERY_OPTIONS.map((n) => ({ value: n, label: t(`dom.every.${n}`) })), { value: 0, label: t('dom.every.0') }],
+    value: plan?.charges?.length ? -1 : (plan?.every ?? (current ? 0 : 1)),
+    options: [
+      ...EVERY_OPTIONS.map((n) => ({ value: n, label: t(`dom.every.${n}`) })),
+      { value: -1, label: t('dom.every.manual') },
+      { value: 0, label: t('dom.every.0') },
+    ],
   });
   const cost = amountField({ label: t('dom.field.costEach'), value: current?.cost ?? null, optional: true });
   const first = dateField({ label: t('dom.field.first'), value: plan?.first ?? (today.startsWith(String(config.year)) ? today : `${config.year}-01-01`) });
@@ -504,6 +509,44 @@ export function editDomRow(ctx: Ctx, at: { g: number; r: number } | null, group?
     value: plan?.card && known !== undefined ? known : (cardAccount(config) ?? (bankia >= 0 ? bankia : usual)),
   });
   const summary = h('p', { class: 'field-hint dom-plan-hint', role: 'status' });
+  // «Fechas e importes a mano»: una fila por cargo, con su fecha y su importe.
+  const chargeList = h('div', { class: 'charge-list' });
+  const addChargeRow = (date: string, amount: number | null) => {
+    const d = h('input', { type: 'date', class: 'charge-date', 'aria-label': t('dom.charge.date') });
+    d.value = date;
+    const a = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', class: 'num-input charge-amount', placeholder: '0,00', 'aria-label': t('dom.charge.amount') });
+    a.value = amount === null ? '' : fmtInput(amount);
+    const row = h(
+      'div',
+      { class: 'charge-row' },
+      d,
+      h('div', { class: 'amount-wrap' }, a, h('span', { class: 'amount-unit', 'aria-hidden': 'true' }, '€')),
+      h('button', { type: 'button', class: 'btn btn-icon charge-del', 'aria-label': t('dom.charge.remove'), title: t('dom.charge.remove'), onclick: () => { row.remove(); sync(); } }, '×'),
+    );
+    d.addEventListener('change', () => sync());
+    chargeList.append(row);
+  };
+  for (const c of plan?.charges ?? []) addChargeRow(c.date, c.amount);
+  if (!plan?.charges?.length) addChargeRow(plan?.first ?? (today.startsWith(String(config.year)) ? today : `${config.year}-01-01`), current?.cost ?? null);
+  const readCharges = (): { date: string; amount: number }[] | null => {
+    const out: { date: string; amount: number }[] = [];
+    for (const row of Array.from(chargeList.querySelectorAll('.charge-row'))) {
+      const date = (row.querySelector('.charge-date') as HTMLInputElement).value;
+      const raw = (row.querySelector('.charge-amount') as HTMLInputElement).value.trim();
+      if (!date && !raw) continue;
+      const amount = parseAmount(raw);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || amount === null || amount <= 0) return null;
+      out.push({ date, amount: Math.abs(amount) });
+    }
+    return out.sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0));
+  };
+  const charges = h(
+    'div',
+    { class: 'field charge-field' },
+    h('p', { class: 'field-label' }, t('dom.charges')),
+    chargeList,
+    button(t('dom.charge.add'), { icon: 'plus', kind: 'secondary', onClick: () => { addChargeRow('', null); sync(); } }),
+  );
   // Domiciliación antigua (sin enlace) que pasa a tener cargos: se ofrece quitar lo que ya había apuntado a mano.
   const old = current && !plan ? planCharges(ctx.data, current, '') : { payments: [], items: [] };
   const oldNames = [...old.payments.map((i) => config.payments[i]!.concept), ...old.items.map((i) => config.items[i]!.name)];
@@ -515,7 +558,10 @@ export function editDomRow(ctx: Ctx, at: { g: number; r: number } | null, group?
 
   const sync = () => {
     const n = Number(every.select.value);
-    first.el.hidden = n === 0;
+    const manual = n === -1;
+    first.el.hidden = n === 0 || manual;
+    cost.el.hidden = manual;
+    charges.hidden = !manual;
     const onCard = Number(account.select.value) === -1;
     account.el.hidden = n === 0;
     payFrom.el.hidden = n === 0 || !onCard || config.accounts.length < 2;
@@ -528,7 +574,9 @@ export function editDomRow(ctx: Ctx, at: { g: number; r: number } | null, group?
         ? t('dom.plan.none')
         : onCard
           ? t('dom.plan.card', { account: config.accounts[Number(payFrom.select.value)]?.name ?? '' })
-          : n === 1
+          : manual
+            ? t('dom.plan.manual', { n: chargeList.querySelectorAll('.charge-row').length, block })
+            : n === 1
             ? t('dom.plan.month', { block })
             : t('dom.plan.pay', { n: Math.round(12 / n), block, date: date ? fmtDate(date, { year: true }) : '—' });
   };
@@ -568,15 +616,29 @@ export function editDomRow(ctx: Ctx, at: { g: number; r: number } | null, group?
         const v = readAll({ concept, cost, from, to, groupField, ticker, first, account, payFrom });
         if (!v) return false;
         const n = Number(every.select.value);
-        if (n && !v.cost) {
+        const manual = n === -1 ? readCharges() : null;
+        if (n === -1 && !manual?.length) {
+          toast(t('dom.needCharges'));
+          return false;
+        }
+        if (n > 0 && !v.cost) {
           toast(t('dom.needCost'));
           cost.focus();
           return false;
         }
         const onCard = v.account === -1;
         const nextPlan: DomPlan | undefined = n
-          ? { link: plan?.link ?? newId(), every: n, first: v.first, account: onCard ? v.payFrom : v.account, ...(onCard ? { card: true } : {}) }
+          ? {
+              link: plan?.link ?? newId(),
+              every: manual ? 12 : n,
+              first: manual ? manual[0]!.date : v.first,
+              account: onCard ? v.payFrom : v.account,
+              ...(onCard ? { card: true } : {}),
+              ...(manual ? { charges: manual } : {}),
+            }
           : undefined;
+        // Con fechas a mano, el importe de la lista es lo de todo el año.
+        if (manual) v.cost = Math.round(manual.filter((c) => c.date.startsWith(manual[0]!.date.slice(0, 4))).reduce((s, c) => s + c.amount, 0) * 100) / 100;
         let data = ctx.data;
         // En la tarjeta: la cuenta que la paga lleva el concepto «Tarjeta de crédito» (vacío, se escribe a mano cada mes).
         if (nextPlan?.card) data = ensureCardItem(data, nextPlan.account, t('dom.card.item'));
@@ -594,7 +656,7 @@ export function editDomRow(ctx: Ctx, at: { g: number; r: number } | null, group?
   );
   openDialog({
     title: at ? t('dom.edit') : t('dom.new'),
-    content: [concept.el, every.el, cost.el, first.el, account.el, payFrom.el, summary, replace.el, from.el, to.el, groupField.el, ticker.el],
+    content: [concept.el, every.el, cost.el, first.el, charges, account.el, payFrom.el, summary, replace.el, from.el, to.el, groupField.el, ticker.el],
     actions,
   });
 }

@@ -167,6 +167,17 @@ export interface DomPlan {
    * se escribe a mano cada mes.
    */
   card?: boolean;
+  /**
+   * Cargos con su fecha y su importe, puestos a mano (p. ej. el IBI: 159,16 € el
+   * 03.06 y 119,37 € el 30.09 y el 01.12). Si los hay, mandan sobre `every` y `first`.
+   */
+  charges?: DomCharge[];
+}
+
+export interface DomCharge {
+  /** AAAA-MM-DD */
+  date: string;
+  amount: number;
 }
 
 export interface Domiciliaciones {

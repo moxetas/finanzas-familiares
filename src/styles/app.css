@@ -2093,3 +2093,33 @@ html.has-wall body {
   width: 100%;
   font-size: 1.0625rem;
 }
+
+/* Domiciliación con fechas e importes a mano: una fila por cargo. */
+.charge-field .field-label {
+  font-weight: 500;
+  font-size: 0.9375rem;
+  margin: 0;
+}
+.charge-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.charge-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+.charge-row .amount-wrap {
+  min-width: 0;
+}
+.charge-del {
+  font-size: 1.25rem;
+  line-height: 1;
+  min-width: 44px;
+  min-height: 44px;
+}
+.charge-field > .btn {
+  align-self: flex-start;
+}

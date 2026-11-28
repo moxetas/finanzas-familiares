@@ -164,3 +164,28 @@ describe('domiciliaciones en la tarjeta de crédito', () => {
   });
 });
 
+
+describe('domiciliaciones con fechas e importes a mano', () => {
+  it('un pago por cargo, con su fecha, su importe y «1/3», «2/3»…', () => {
+    const plan: DomPlan = {
+      link: 'ibi',
+      every: 12,
+      first: '2027-06-03',
+      account: 1,
+      charges: [
+        { date: '2027-06-03', amount: 159.16 },
+        { date: '2027-09-30', amount: 119.37 },
+        { date: '2027-12-01', amount: 119.37 },
+      ],
+    };
+    const d = addPlanCharges(base(), plan, 'IBI Villalbilla', 0, '');
+    expect(d.config.payments.filter((p) => p.dom === 'ibi').map((p) => [p.date, p.concept, p.amount])).toEqual([
+      ['2027-06-03', 'IBI Villalbilla 1/3', 159.16],
+      ['2027-09-30', 'IBI Villalbilla 2/3', 119.37],
+      ['2027-12-01', 'IBI Villalbilla 3/3', 119.37],
+    ]);
+    // Al cambiarla desde octubre, los ya pasados se quedan.
+    const after = removePlanCharges(d, 'ibi', '2027-10-01');
+    expect(after.config.payments.filter((p) => p.dom === 'ibi').map((p) => p.date)).toEqual(['2027-06-03', '2027-09-30']);
+  });
+});

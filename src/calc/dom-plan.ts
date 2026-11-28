@@ -119,10 +119,45 @@ export function removePlanCharges(data: AppData, link: string, fromDate: string)
   return next;
 }
 
+/**
+ * Cargos de una domiciliación: los puestos a mano (`plan.charges`) o los de cada
+ * `every` meses desde `first`, hasta el 31-12 de `untilYear`. Con su nombre
+ * («IBI 2/3») y su importe.
+ */
+export function planList(plan: DomPlan, concept: string, amount: number, untilYear: number): { date: string; concept: string; amount: number }[] {
+  if (plan.charges?.length) {
+    const list = [...plan.charges].filter((c) => Number(c.date.slice(0, 4)) <= untilYear).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    return list.map((c) => {
+      const same = list.filter((x) => x.date.slice(0, 4) === c.date.slice(0, 4));
+      const label = same.length > 1 ? ` ${same.indexOf(c) + 1}/${same.length}` : '';
+      return { date: c.date, concept: concept + label, amount: round2(Math.abs(c.amount)) };
+    });
+  }
+  const value = round2(Math.abs(amount));
+  return planDates(plan.first, plan.every, untilYear).map((date) => ({
+    date,
+    concept: plan.every === 1 ? concept : concept + chargeLabel(date, plan.first, plan.every),
+    amount: value,
+  }));
+}
+
 /** Pone en la tabla del mes los cargos de la domiciliación con fecha desde `fromDate`. */
 export function addPlanCharges(data: AppData, plan: DomPlan, concept: string, amount: number, fromDate: string): AppData {
   // Las de la tarjeta no ponen nada: salen solas en la tabla de la tarjeta (`cardCharges`).
   if (plan.card) return data;
+  // Fechas e importes a mano: un pago en cada cargo (o una fila libre en los meses de la hoja).
+  if (plan.charges?.length) {
+    const account = plan.account < data.config.accounts.length ? plan.account : 0;
+    const year = data.config.year;
+    let next = data;
+    const group = defaultPaymentGroup(next.config, account);
+    for (const c of planList(plan, concept, 0, 9999)) {
+      if (c.date < fromDate) continue;
+      if (Number(c.date.slice(0, 4)) < year) next = addHistoryCharge(next, plan.link, c.date, c.concept, c.amount, account);
+      else next = addPayment(next, { date: c.date, concept: c.concept, amount: c.amount, account, estimated: false, ...(group ? { group } : {}), dom: plan.link });
+    }
+    return next;
+  }
   const account = plan.account < data.config.accounts.length ? plan.account : 0;
   const value = round2(Math.abs(amount));
   if (!value) return data;
@@ -233,13 +268,12 @@ export function cardCharges(data: AppData, ym: string, cols: number): ExtraRow[]
   for (const g of data.domiciliaciones?.groups ?? []) {
     for (const r of g.rows) {
       const plan = r.plan;
-      const value = r.cost === null ? 0 : round2(Math.abs(r.cost));
-      if (!plan?.card || !value || plan.account >= cols) continue;
-      for (const date of planDates(plan.first, plan.every, year)) {
-        if (!date.startsWith(ym)) continue;
+      if (!plan?.card || plan.account >= cols) continue;
+      for (const c of planList(plan, r.c, r.cost ?? 0, year)) {
+        if (!c.date.startsWith(ym) || !c.amount) continue;
         const values: (number | null)[] = Array.from({ length: cols }, () => null);
-        values[plan.account] = -value;
-        out.push({ label: plan.every === 1 ? r.c : r.c + chargeLabel(date, plan.first, plan.every), values });
+        values[plan.account] = -c.amount;
+        out.push({ label: c.concept, values });
       }
     }
   }

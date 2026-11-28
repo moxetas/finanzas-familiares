@@ -248,7 +248,16 @@ function sanitizePlan(raw: unknown): DomPlan | undefined {
   const every = Number(raw['every']);
   const account = Number(raw['account']);
   if (!link || !parseDate(first) || !EVERY.includes(every) || !Number.isInteger(account) || account < 0) return undefined;
-  return { link, every, first, account, ...(raw['card'] === true ? { card: true } : {}) };
+  const charges = arr(raw['charges'])
+    .filter(isObj)
+    .slice(0, 36)
+    .flatMap((c) => {
+      const date = typeof c['date'] === 'string' ? c['date'].slice(0, 10) : '';
+      const amount = Math.abs(num(c['amount']));
+      return parseDate(date) && amount > 0 ? [{ date, amount }] : [];
+    })
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  return { link, every, first, account, ...(raw['card'] === true ? { card: true } : {}), ...(charges.length ? { charges } : {}) };
 }
 
 function sanitizeDom(raw: unknown): Domiciliaciones | undefined {
