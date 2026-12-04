@@ -108,6 +108,11 @@ export interface Config {
    * nombre. Es el mismo para todos los meses y años. Ver `sortedPositions()`.
    */
   rowOrder?: string[];
+  /**
+   * Marca a mano de cada concepto de cada mes: `"AAAA-MM|<nombre de la fila>"` →
+   * «ok» (ya cobrado o pagado, en verde) o «no» (aún no, en rojo). Sin marca: sin color.
+   */
+  marks?: Record<string, 'ok' | 'no'>;
 }
 
 /** Importe cambiado solo para un mes: `"AAAA-MM_i<item>"` o `"AAAA-MM_p<pago>"`. */

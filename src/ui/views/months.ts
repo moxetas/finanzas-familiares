@@ -4,7 +4,7 @@ import { computeYear, entriesOfMonth, type Line, type LineType, type MonthResult
 import { historyCellKey, monthKey, todayISO } from '../../calc/keys';
 import { parseAmount, sum } from '../../calc/money';
 import { setRealBalance } from '../../calc/mutations';
-import { accountOrder, columnOrder, inOrder, moveRow, rowKeys, sortedPositions, swapAccounts } from '../../calc/order';
+import { accountOrder, columnOrder, inOrder, markKey, moveRow, nextMark, rowKeys, sortedPositions, swapAccounts, withMark } from '../../calc/order';
 import { norm } from '../../calc/debts';
 import { fmtDate, fmtInput, fmtMoney, fmtNumber, fmtYearMonth, monthName, t, type MessageKey } from '../../i18n';
 import { button, card, chip, empty, kpi, money } from '../components';
@@ -55,6 +55,29 @@ function sortableRows(ctx: Ctx, table: HTMLElement, shown: Map<string, string[]>
     void _old;
     ctx.commit({ ...ctx.data, config: { ...rest, rowOrder: moveRow(ctx.data.config.rowOrder, keys, from, to) } });
   });
+}
+
+/**
+ * Nombre de un concepto que se marca a mano tocándolo: verde (ya cobrado o
+ * pagado), rojo (aún no) o sin marca. Devuelve el botón y la clase para la celda.
+ */
+function markedName(ctx: Ctx, ym: string, rowKey: string, name: string): { el: HTMLElement; cls: string } {
+  const key = markKey(ym, rowKey);
+  const mark = ctx.data.config.marks?.[key];
+  const label = mark === 'ok' ? t('mark.ok') : mark === 'no' ? t('mark.no') : t('mark.none');
+  const el = h(
+    'button',
+    {
+      type: 'button',
+      class: `mark-btn line-name${mark ? ` is-${mark}` : ''}`,
+      'aria-label': `${name}: ${label}. ${t('mark.tap')}`,
+      title: t('mark.tap'),
+      'data-focus-key': `mark-${rowKey}`,
+      onclick: () => ctx.commit({ ...ctx.data, config: { ...ctx.data.config, marks: withMark(ctx.data.config.marks, key, nextMark(mark)) } }),
+    },
+    name,
+  );
+  return { el, cls: mark ? ` mark-${mark}` : '' };
 }
 
 /** Asa para mover la fila `name` (solo se ve en modo «Ordenar»). */
@@ -186,7 +209,10 @@ function historyView(ctx: Ctx, ym: string): HTMLElement {
         out.push(...freeRows(ctx, extras, extraOpts));
         placed = true;
       }
-      out.push(h('tr', { class: debtRows[ri] ? 'row-line row-debt' : 'row-line', 'data-sort-group': 'h' }, h('th', { scope: 'row' }, rowHandle(r.l, `hmove-${ri}`), h('span', { class: 'line-name' }, r.l), debtRows[ri] ? h('span', { class: 'debt-note' }, t('months.debt.info')) : null), cols.map((ci) => cell(edited[ri]![ci] ?? null, ri, ci, `${r.l} · ${m.cols[ci]}`))));
+      out.push(h('tr', { class: debtRows[ri] ? 'row-line row-debt' : 'row-line', 'data-sort-group': 'h' }, (() => {
+        const mk = markedName(ctx, ym, keys[ri]!, r.l);
+        return h('th', { scope: 'row', class: mk.cls.trim() || undefined }, rowHandle(r.l, `hmove-${ri}`), mk.el, debtRows[ri] ? h('span', { class: 'debt-note' }, t('months.debt.info')) : null);
+      })(), cols.map((ci) => cell(edited[ri]![ci] ?? null, ri, ci, `${r.l} · ${m.cols[ci]}`))));
     });
     if (!placed) out.push(...freeRows(ctx, extras, extraOpts));
     out.push(transferRow(ctx, extras, extraOpts));
@@ -248,6 +274,7 @@ function historyView(ctx: Ctx, ym: string): HTMLElement {
     card(
       { title: m.title, sub: t('months.history.sub'), id: 'plan', className: ordering ? 'is-ordering' : '', actions: orderButton() },
       h('p', { class: 'field-hint order-hint' }, t('months.order.hint')),
+    h('p', { class: 'field-hint mark-hint' }, t('mark.hint')),
       h('div', { class: 'table-wrap', 'data-scroll-key': 'plan' }, table),
       h('p', { class: 'field-hint' }, t('months.amountsIn')),
     ),
@@ -456,7 +483,8 @@ function planCard(ctx: Ctx, m: MonthResult, month: number): HTMLElement {
         rows.push(...freeRows(ctx, m.extras, extraOpts));
         freePlaced = true;
       }
-      rows.push(lineRow(ctx, line, month, order, several, hasNotes, lineKeys[li] === null ? undefined : group));
+      const key = lineKeys[li] ?? null;
+      rows.push(lineRow(ctx, line, month, order, several, hasNotes, key === null ? undefined : group, key ?? undefined));
     });
   };
   listRows('all', all.filter((l) => l.kind !== 'payment'));
@@ -510,6 +538,7 @@ function planCard(ctx: Ctx, m: MonthResult, month: number): HTMLElement {
   return card(
     { title: t('months.plan'), sub: t('months.plan.sub'), id: 'plan', className: ordering ? 'is-ordering' : '', actions: orderButton() },
     h('p', { class: 'field-hint order-hint' }, t('months.order.hint')),
+    h('p', { class: 'field-hint mark-hint' }, t('mark.hint')),
     h(
       'div',
       { class: 'table-wrap', 'data-scroll-key': 'plan' },
@@ -534,7 +563,8 @@ function planCardCharges(ctx: Ctx, m: MonthResult): HTMLElement {
   return cardTable(ctx, m.extras, { ym: m.key, colNames: accounts.map((a) => a.name), totalCol: several, noteCol: false, order, head });
 }
 
-function lineRow(ctx: Ctx, line: Line, month: number, order: number[], several: boolean, hasNotes: boolean, sortGroup?: string): HTMLElement {
+function lineRow(ctx: Ctx, line: Line, month: number, order: number[], several: boolean, hasNotes: boolean, sortGroup?: string, rowKey?: string): HTMLElement {
+  const mk = markedName(ctx, monthKey(ctx.data.config.year, month), rowKey ?? `${line.kind}:${line.index}`, line.name);
   const marks = [
     line.estimated ? chip(t('chip.estimated'), 'estimated') : null,
     line.overridden ? chip(t('chip.changed'), 'accent') : null,
@@ -543,7 +573,7 @@ function lineRow(ctx: Ctx, line: Line, month: number, order: number[], several: 
   return h(
     'tr',
     { class: `row-line${line.amount === 0 ? ' is-zero' : ''}`, 'data-sort-group': sortGroup },
-    h('th', { scope: 'row' }, sortGroup ? rowHandle(line.name, `move-${line.kind}-${line.index}`) : null, h('span', { class: 'line-name' }, line.name), marks, line.toReserve ? chip(t('reserve.chip'), 'neutral') : null),
+    h('th', { scope: 'row', class: mk.cls.trim() || undefined }, sortGroup ? rowHandle(line.name, `move-${line.kind}-${line.index}`) : null, mk.el, marks, line.toReserve ? chip(t('reserve.chip'), 'neutral') : null),
     order.map((c) => {
       const delta = line.deltas[c] ?? 0;
       const involved = delta !== 0 || line.account === c || line.to === c;

@@ -126,3 +126,17 @@ describe('orden de las columnas', () => {
     expect(columnOrder([-1, 1, 0], [0, 1])).toEqual([0, 2, 1]);
   });
 });
+
+describe('marca a mano de cada concepto del mes', () => {
+  it('al tocar: sin marca → verde → rojo → sin marca, y se guarda', async () => {
+    const { nextMark, withMark, markKey } = await import('../src/calc/order');
+    const { sanitizeData } = await import('../src/storage/sanitize');
+    expect([nextMark(undefined), nextMark('ok'), nextMark('no')]).toEqual(['ok', 'no', undefined]);
+    const k = markKey('2027-01', 'HIPOTECA');
+    const marks = withMark(undefined, k, 'ok');
+    expect(marks).toEqual({ '2027-01|HIPOTECA': 'ok' });
+    expect(withMark(marks, k, undefined)).toEqual({});
+    const data = { config: { year: 2027, example: false, accounts: [{ name: 'A', initial: 0 }], items: [], payments: [], marks: { ...marks, malo: 'ok', '2027-02|LUZ': 'x' } }, overrides: {}, real_balances: {}, entries: [] };
+    expect(sanitizeData(JSON.parse(JSON.stringify(data)), 2027, 'A').config.marks).toEqual({ '2027-01|HIPOTECA': 'ok' });
+  });
+});

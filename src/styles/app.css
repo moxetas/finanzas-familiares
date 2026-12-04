@@ -24,6 +24,8 @@
 
   --neg: #a63d2a;
   --neg-soft: #fbeae6;
+  --mark-ok: #d9f1e1;
+  --mark-no: #fbdedb;
   --est: #8a5300;
   --est-soft: #fdf0d8;
   --est-line: #eec67a;
@@ -72,6 +74,8 @@
     --accent-line: #24655b;
     --neg: #f39580;
     --neg-soft: #3a1f19;
+    --mark-ok: #1e3b2b;
+    --mark-no: #44231e;
     --est: #f2b544;
     --est-soft: #33270e;
     --est-line: #7a5a17;
@@ -107,6 +111,8 @@
   --accent-line: #24655b;
   --neg: #f39580;
   --neg-soft: #3a1f19;
+  --mark-ok: #1e3b2b;
+  --mark-no: #44231e;
   --est: #f2b544;
   --est-soft: #33270e;
   --est-line: #7a5a17;
@@ -2122,4 +2128,36 @@ html.has-wall body {
 }
 .charge-field > .btn {
   align-self: flex-start;
+}
+
+/* Marca a mano de cada concepto del mes: verde = ya cobrado o pagado, rojo = aún no. */
+.mark-btn {
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.mark-btn::before {
+  display: inline-block;
+  min-width: 1.2em;
+  font-weight: 700;
+}
+.mark-btn.is-ok::before {
+  content: '✓';
+  color: var(--accent);
+}
+.mark-btn.is-no::before {
+  content: '✗';
+  color: var(--neg);
+}
+.grid-table tbody th.mark-ok,
+.has-wall .grid-table tbody th.mark-ok {
+  background-color: var(--mark-ok);
+}
+.grid-table tbody th.mark-no,
+.has-wall .grid-table tbody th.mark-no {
+  background-color: var(--mark-no);
 }

@@ -140,3 +140,20 @@ export function columnOrder(colAccount: readonly number[], order: readonly numbe
   });
   return colAccount.map((_, i) => i).sort((x, y) => rank[x]! - rank[y]! || x - y);
 }
+
+// ── Marca a mano de cada concepto del mes (verde / rojo) ────────────────────
+
+export const markKey = (ym: string, rowKey: string) => `${ym}|${rowKey}`;
+
+/** Siguiente marca al tocar: sin marca → verde (ya está) → rojo (aún no) → sin marca. */
+export function nextMark(current: 'ok' | 'no' | undefined): 'ok' | 'no' | undefined {
+  return current === undefined ? 'ok' : current === 'ok' ? 'no' : undefined;
+}
+
+/** Marcas con la de `key` cambiada (o quitada). */
+export function withMark(marks: Record<string, 'ok' | 'no'> | undefined, key: string, mark: 'ok' | 'no' | undefined): Record<string, 'ok' | 'no'> {
+  const next = { ...(marks ?? {}) };
+  if (mark) next[key] = mark;
+  else delete next[key];
+  return next;
+}

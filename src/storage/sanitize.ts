@@ -183,6 +183,12 @@ export function sanitizeData(raw: unknown, fallbackYear: number, defaultAccountN
   const accountOrder = arr(cfg['accountOrder']).filter((x): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) < accounts.length);
   const orderOk = accountOrder.length > 0 && new Set(accountOrder).size === accountOrder.length;
   const rowOrder = [...new Set(arr(cfg['rowOrder']).map((x) => (typeof x === 'string' ? x.trim().slice(0, 130) : '')).filter(Boolean))].slice(0, MAX_ROW_ORDER);
+  const marks: Record<string, 'ok' | 'no'> = {};
+  if (isObj(cfg['marks'])) {
+    for (const [k, v] of Object.entries(cfg['marks']).slice(0, 5000)) {
+      if (/^\d{4}-\d{2}\|.{1,140}$/.test(k) && (v === 'ok' || v === 'no')) marks[k] = v;
+    }
+  }
   const salaries = sanitizeSalaries(cfg['salaries']);
   const btc = sanitizeBtc(cfg['btc']);
 
@@ -200,6 +206,7 @@ export function sanitizeData(raw: unknown, fallbackYear: number, defaultAccountN
       ...(freeRowsBefore ? { freeRowsBefore } : {}),
       ...(orderOk ? { accountOrder } : {}),
       ...(rowOrder.length ? { rowOrder } : {}),
+      ...(Object.keys(marks).length ? { marks } : {}),
       ...(salaries.length ? { salaries } : {}),
       ...(btc.length ? { btc } : {}),
     },
