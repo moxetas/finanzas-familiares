@@ -425,7 +425,7 @@ export const de: Messages = {
   'mark.no': 'noch nicht',
   'mark.none': 'nicht markiert',
   'mark.tap': 'Tippen zum Markieren: grün (erledigt), rot (noch nicht) oder keine Markierung',
-  'mark.hint': 'Tippe auf den Namen eines Postens, um ihn zu markieren: ✓ grün, schon eingegangen oder bezahlt; ✗ rot, noch nicht. Nochmal, ohne Markierung.',
+  'mark.hint': 'Tippe auf den Namen eines Postens, um ihn zu markieren: ✓ grün, schon eingegangen oder bezahlt; ✗ rot, noch nicht. Nochmal, ohne Markierung. Bei den freien Zeilen tippe auf den Kreis ○ vor dem Namen.',
   'months.order.move': '{name} verschieben (Pfeiltasten hoch und runter)',
   'settings.items': 'Monatliche Posten',
   'settings.items.sub': 'Was jeden Monat (oder in einem Zeitraum) rein- und rausgeht.',

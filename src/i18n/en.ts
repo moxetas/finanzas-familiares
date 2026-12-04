@@ -425,7 +425,7 @@ export const en: Messages = {
   'mark.no': 'not yet',
   'mark.none': 'not marked',
   'mark.tap': 'Tap to mark: green (done), red (not yet) or no mark',
-  'mark.hint': 'Tap an item’s name to mark it: ✓ green, already received or paid; ✗ red, not yet. Again to clear it.',
+  'mark.hint': 'Tap an item’s name to mark it: ✓ green, already received or paid; ✗ red, not yet. Again to clear it. In the free rows, tap the circle ○ before the name.',
   'months.order.move': 'Move {name} (up and down arrows)',
   'settings.items': 'Monthly items',
   'settings.items.sub': 'What comes in and goes out every month (or in a range of months).',

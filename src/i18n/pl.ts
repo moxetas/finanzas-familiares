@@ -425,7 +425,7 @@ export const pl: Messages = {
   'mark.no': 'jeszcze nie',
   'mark.none': 'nieoznaczone',
   'mark.tap': 'Dotknij, aby oznaczyć: zielony (gotowe), czerwony (jeszcze nie) lub bez znaku',
-  'mark.hint': 'Dotknij nazwy pozycji, aby ją oznaczyć: ✓ zielony, już otrzymane lub zapłacone; ✗ czerwony, jeszcze nie. Jeszcze raz, bez znaku.',
+  'mark.hint': 'Dotknij nazwy pozycji, aby ją oznaczyć: ✓ zielony, już otrzymane lub zapłacone; ✗ czerwony, jeszcze nie. Jeszcze raz, bez znaku. W wolnych wierszach dotknij kółka ○ przed nazwą.',
   'months.order.move': 'Przesuń {name} (strzałki w górę i w dół)',
   'settings.items': 'Pozycje miesięczne',
   'settings.items.sub': 'Co wpływa i wypływa co miesiąc (lub w wybranym okresie).',

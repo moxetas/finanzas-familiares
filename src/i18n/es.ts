@@ -427,7 +427,7 @@ export const es = {
   'mark.no': 'aún no',
   'mark.none': 'sin marcar',
   'mark.tap': 'Toca para marcar: verde (ya está), rojo (aún no) o sin marca',
-  'mark.hint': 'Toca el nombre de un concepto para marcarlo: ✓ verde, ya cobrado o pagado; ✗ rojo, aún no. Otra vez, sin marca.',
+  'mark.hint': 'Toca el nombre de un concepto para marcarlo: ✓ verde, ya cobrado o pagado; ✗ rojo, aún no. Otra vez, sin marca. En las filas libres, toca el círculo ○ que hay delante del nombre.',
   'months.order.move': 'Mover {name} (flechas arriba y abajo)',
   'settings.items': 'Conceptos de cada mes',
   'settings.items.sub': 'Lo que entra y sale todos los meses (o en un rango de meses).',

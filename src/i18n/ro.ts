@@ -425,7 +425,7 @@ export const ro: Messages = {
   'mark.no': 'încă nu',
   'mark.none': 'nemarcat',
   'mark.tap': 'Atinge pentru a marca: verde (gata), roșu (încă nu) sau fără marcaj',
-  'mark.hint': 'Atinge numele unui rând pentru a-l marca: ✓ verde, deja încasat sau plătit; ✗ roșu, încă nu. Încă o dată, fără marcaj.',
+  'mark.hint': 'Atinge numele unui rând pentru a-l marca: ✓ verde, deja încasat sau plătit; ✗ roșu, încă nu. Încă o dată, fără marcaj. La rândurile libere, atinge cercul ○ din fața numelui.',
   'months.order.move': 'Mută {name} (săgeți sus și jos)',
   'settings.items': 'Elemente lunare',
   'settings.items.sub': 'Ce intră și ce iese în fiecare lună (sau într-un interval de luni).',

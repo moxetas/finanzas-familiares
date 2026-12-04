@@ -2161,3 +2161,37 @@ html.has-wall body {
 .has-wall .grid-table tbody th.mark-no {
   background-color: var(--mark-no);
 }
+
+/* Filas libres: la marca va en un botón redondo delante del nombre. */
+.mark-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  margin-inline-end: 6px;
+  vertical-align: middle;
+  border: 1.5px solid var(--line, #c9d4d1);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  font-weight: 700;
+  cursor: pointer;
+}
+.mark-dot::before {
+  content: '○';
+}
+.mark-dot.is-ok {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.mark-dot.is-ok::before {
+  content: '✓';
+}
+.mark-dot.is-no {
+  border-color: var(--neg);
+  color: var(--neg);
+}
+.mark-dot.is-no::before {
+  content: '✗';
+}

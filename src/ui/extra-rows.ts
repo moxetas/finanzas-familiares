@@ -4,6 +4,7 @@
  */
 
 import { CARD_SLOT0, type ExtraRow, type MonthExtras } from '../calc/extras';
+import { markKey, nextMark, withMark } from '../calc/order';
 import { fmtNumber, fmtYearMonth, t } from '../i18n';
 import { card, chip, money } from './components';
 import type { Ctx } from './context';
@@ -53,12 +54,28 @@ function namedRows(ctx: Ctx, rows: ExtraRow[], slot0: number, o: Opts): HTMLElem
   return rows.map((row, i) => {
     const slot = slot0 + i;
     const placeholder = extraRowName(slot);
+    // Las filas libres con algo apuntado se marcan como los conceptos: un botón aparte,
+    // porque tocar el nombre sirve para cambiarlo.
+    const used = slot < CARD_SLOT0 && (row.label !== '' || row.values.some((v) => v !== null));
+    const key = markKey(o.ym, `free:${slot}`);
+    const mark = used ? ctx.data.config.marks?.[key] : undefined;
+    const markBtn = used
+      ? h('button', {
+          type: 'button',
+          class: `mark-dot${mark ? ` is-${mark}` : ''}`,
+          'data-focus-key': `mark-free-${slot}`,
+          'aria-label': `${row.label || placeholder}: ${t(mark === 'ok' ? 'mark.ok' : mark === 'no' ? 'mark.no' : 'mark.none')}. ${t('mark.tap')}`,
+          title: t('mark.tap'),
+          onclick: () => ctx.commit({ ...ctx.data, config: { ...ctx.data.config, marks: withMark(ctx.data.config.marks, key, nextMark(mark)) } }),
+        })
+      : null;
     return h(
       'tr',
       { class: 'row-line row-free' },
       h(
         'th',
-        { scope: 'row' },
+        { scope: 'row', class: mark ? `mark-${mark}` : undefined },
+        markBtn,
         h(
           'button',
           {

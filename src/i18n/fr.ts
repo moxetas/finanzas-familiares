@@ -425,7 +425,7 @@ export const fr: Messages = {
   'mark.no': 'pas encore',
   'mark.none': 'non marqué',
   'mark.tap': 'Touchez pour marquer : vert (fait), rouge (pas encore) ou sans marque',
-  'mark.hint': 'Touchez le nom d’un poste pour le marquer : ✓ vert, déjà reçu ou payé ; ✗ rouge, pas encore. Encore une fois, sans marque.',
+  'mark.hint': 'Touchez le nom d’un poste pour le marquer : ✓ vert, déjà reçu ou payé ; ✗ rouge, pas encore. Encore une fois, sans marque. Pour les lignes libres, touchez le cercle ○ devant le nom.',
   'months.order.move': 'Déplacer {name} (flèches haut et bas)',
   'settings.items': 'Postes mensuels',
   'settings.items.sub': 'Ce qui entre et sort tous les mois (ou sur une période).',
